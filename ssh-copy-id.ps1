@@ -105,20 +105,26 @@ try {
         exit 1
     }
     
-    # Create the SSH command to add the key (single line to avoid line ending issues)
-    $sshCommand = "mkdir -p ~/.ssh && chmod 700 ~/.ssh && echo '$publicKey' >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && echo 'SSH key added successfully'"
-    
     Write-Host "Connecting to $hostname..." -ForegroundColor Yellow
     
+    # Based on the error, the remote host is running PowerShell
+    # Let's use PowerShell commands directly
+    Write-Host "Using PowerShell commands for remote host" -ForegroundColor Cyan
+    
+    # PowerShell commands for Windows (using semicolon separators)
+    $sshCommand = "if (!(Test-Path ~/.ssh)) { New-Item -ItemType Directory -Path ~/.ssh -Force }; " +
+                 "Add-Content -Path ~/.ssh/authorized_keys -Value '$publicKey'; " +
+                 "Write-Host 'SSH key added successfully'"
+    
+    # Execute SSH command
+    $sshArgs = @(
+        "-o", "StrictHostKeyChecking=no"
+        "-p", $Port
+        "$username@$hostname"
+        $sshCommand
+    )
+    
     try {
-        # Execute SSH command directly
-        $sshArgs = @(
-            "-o", "StrictHostKeyChecking=no"
-            "-o", "UserKnownHostsFile=/dev/null"
-            "-p", $Port
-            "$username@$hostname"
-            $sshCommand
-        )
         
         Write-Host "Attempting to connect and copy SSH key..." -ForegroundColor Yellow
         Write-Host "You will be prompted for your password..." -ForegroundColor Yellow
